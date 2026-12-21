@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email == 'adispratiwimuharam@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role is string && data.role in ['admin', 'guru'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt']) &&
+        data.uid is string && data.uid == adminId && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.grantedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAchievement(data) {
+      return data.keys().hasAll([
+          'namaSiswa', 'nisn', 'jenjang', 'kelas', 'tahun', 'tanggal',
+          'namaLomba', 'kategori', 'tingkat', 'peringkat', 'penyelenggara',
+          'pembimbing', 'nomorSertifikat', 'catatan', 'status',
+          'submittedBy', 'submittedByName', 'approvedBy', 'approvedByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'namaSiswa', 'nisn', 'jenjang', 'kelas', 'tahun', 'tanggal',
+          'namaLomba', 'kategori', 'tingkat', 'peringkat', 'penyelenggara',
+          'pembimbing', 'nomorSertifikat', 'catatan', 'status',
+          'submittedBy', 'submittedByName', 'approvedBy', 'approvedByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.namaSiswa is string && data.namaSiswa.size() >= 1 && data.namaSiswa.size() <= 120 &&
+        data.nisn is string && data.nisn.size() <= 30 &&
+        data.jenjang is string && data.jenjang in ['SDIT', 'SMPIT'] &&
+        data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 30 &&
+        data.tahun is number && data.tahun >= 2000 && data.tahun <= 2100 &&
+        data.tanggal is string && data.tanggal.size() == 10 && data.tanggal.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.namaLomba is string && data.namaLomba.size() >= 1 && data.namaLomba.size() <= 180 &&
+        data.kategori is string && data.kategori in [
+          'Tahfidz', 'Akademik', 'Olahraga', 'Seni & Budaya',
+          'Keagamaan', 'Sains & Teknologi', 'Lainnya'
+        ] &&
+        data.tingkat is string && data.tingkat in [
+          'Sekolah', 'Kecamatan', 'Kabupaten/Kota',
+          'Provinsi', 'Nasional', 'Internasional'
+        ] &&
+        data.peringkat is string && data.peringkat.size() >= 1 && data.peringkat.size() <= 60 &&
+        data.penyelenggara is string && data.penyelenggara.size() >= 1 && data.penyelenggara.size() <= 160 &&
+        data.pembimbing is string && data.pembimbing.size() <= 120 &&
+        data.nomorSertifikat is string && data.nomorSertifikat.size() <= 100 &&
+        data.catatan is string && data.catatan.size() <= 500 &&
+        data.status is string && data.status in ['menunggu', 'disetujui', 'ditolak'] &&
+        data.submittedBy is string && isValidId(data.submittedBy) &&
+        data.submittedByName is string && data.submittedByName.size() <= 120 &&
+        data.approvedBy is string && data.approvedBy.size() <= 128 &&
+        data.approvedByName is string && data.approvedByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll([
+          'namaYayasan', 'namaSekolah', 'alamat', 'telepon', 'email', 'website',
+          'kota', 'namaKepalaSekolah', 'nipKepalaSekolah',
+          'namaPenanggungJawab', 'nipPenanggungJawab', 'tahunAjaranAktif', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'namaYayasan', 'namaSekolah', 'alamat', 'telepon', 'email', 'website',
+          'kota', 'namaKepalaSekolah', 'nipKepalaSekolah',
+          'namaPenanggungJawab', 'nipPenanggungJawab', 'tahunAjaranAktif', 'updatedAt'
+        ]) &&
+        data.namaYayasan is string && data.namaYayasan.size() >= 1 && data.namaYayasan.size() <= 140 &&
+        data.namaSekolah is string && data.namaSekolah.size() >= 1 && data.namaSekolah.size() <= 140 &&
+        data.alamat is string && data.alamat.size() >= 1 && data.alamat.size() <= 240 &&
+        data.telepon is string && data.telepon.size() <= 60 &&
+        data.email is string && data.email.size() <= 120 &&
+        data.website is string && data.website.size() <= 120 &&
+        data.kota is string && data.kota.size() >= 1 && data.kota.size() <= 80 &&
+        data.namaKepalaSekolah is string && data.namaKepalaSekolah.size() <= 120 &&
+        data.nipKepalaSekolah is string && data.nipKepalaSekolah.size() <= 60 &&
+        data.namaPenanggungJawab is string && data.namaPenanggungJawab.size() <= 120 &&
+        data.nipPenanggungJawab is string && data.nipPenanggungJawab.size() <= 60 &&
+        data.tahunAjaranAktif is string && data.tahunAjaranAktif.size() <= 30 &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (PII Isolated) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().role == 'guru') ||
+          (incoming().role == 'admin' && isBootstrapAdmin())
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- Collection: /admins/{adminId} ---
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminRecord(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // --- Collection: /achievements/{achievementId} ---
+    match /achievements/{achievementId} {
+      allow get: if isVerifiedUser() &&
+        isValidId(achievementId) &&
+        (
+          isAdmin() ||
+          existing().status == 'disetujui' ||
+          existing().submittedBy == request.auth.uid
+        );
+
+      allow list: if isVerifiedUser() &&
+        (
+          isAdmin() ||
+          existing().status == 'disetujui' ||
+          existing().submittedBy == request.auth.uid
+        );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(achievementId) &&
+        isValidAchievement(incoming()) &&
+        incoming().submittedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().status in ['menunggu', 'disetujui'] &&
+            (
+              (incoming().status == 'menunggu' && incoming().approvedBy == '' && incoming().approvedByName == '') ||
+              (incoming().status == 'disetujui' && incoming().approvedBy == request.auth.uid)
+            )
+          ) ||
+          (
+            !isAdmin() &&
+            incoming().status == 'menunggu' &&
+            incoming().approvedBy == '' &&
+            incoming().approvedByName == ''
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(achievementId) &&
+        isValidAchievement(incoming()) &&
+        incoming().submittedBy == existing().submittedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'namaSiswa', 'nisn', 'jenjang', 'kelas', 'tahun', 'tanggal',
+              'namaLomba', 'kategori', 'tingkat', 'peringkat', 'penyelenggara',
+              'pembimbing', 'nomorSertifikat', 'catatan', 'status',
+              'approvedBy', 'approvedByName', 'updatedAt'
+            ])
+          ) ||
+          (
+            !isAdmin() &&
+            existing().submittedBy == request.auth.uid &&
+            existing().status == 'menunggu' &&
+            incoming().status == 'menunggu' &&
+            incoming().approvedBy == existing().approvedBy &&
+            incoming().approvedByName == existing().approvedByName &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'namaSiswa', 'nisn', 'jenjang', 'kelas', 'tahun', 'tanggal',
+              'namaLomba', 'kategori', 'tingkat', 'peringkat', 'penyelenggara',
+              'pembimbing', 'nomorSertifikat', 'catatan', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(achievementId) &&
+        (
+          isAdmin() ||
+          (existing().submittedBy == request.auth.uid && existing().status == 'menunggu')
+        );
+    }
+
+    // --- Collection: /settings/{settingId} ---
+    match /settings/{settingId} {
+      allow get: if isVerifiedUser() && isValidId(settingId) && settingId == 'kop_sekolah';
+      allow list: if false;
+
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'kop_sekolah' &&
+        isValidSchoolSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'kop_sekolah' &&
+        isValidSchoolSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'namaYayasan', 'namaSekolah', 'alamat', 'telepon', 'email', 'website',
+          'kota', 'namaKepalaSekolah', 'nipKepalaSekolah',
+          'namaPenanggungJawab', 'nipPenanggungJawab', 'tahunAjaranAktif', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

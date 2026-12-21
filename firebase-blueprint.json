@@ -1,0 +1,319 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil pengguna sistem dengan isolasi data pribadi dan peran akses.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "guru"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Penanda hak akses administrator tambahan berdasarkan UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "Catatan prestasi siswa SDIT dan SMPIT Cahaya Qurani dengan alur persetujuan.",
+      "type": "object",
+      "properties": {
+        "namaSiswa": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "nisn": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "jenjang": {
+          "type": "string",
+          "enum": ["SDIT", "SMPIT"]
+        },
+        "kelas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "tahun": {
+          "type": "number"
+        },
+        "tanggal": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "namaLomba": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "kategori": {
+          "type": "string",
+          "enum": [
+            "Tahfidz",
+            "Akademik",
+            "Olahraga",
+            "Seni & Budaya",
+            "Keagamaan",
+            "Sains & Teknologi",
+            "Lainnya"
+          ]
+        },
+        "tingkat": {
+          "type": "string",
+          "enum": [
+            "Sekolah",
+            "Kecamatan",
+            "Kabupaten/Kota",
+            "Provinsi",
+            "Nasional",
+            "Internasional"
+          ]
+        },
+        "peringkat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "penyelenggara": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "pembimbing": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "nomorSertifikat": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "catatan": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["menunggu", "disetujui", "ditolak"]
+        },
+        "submittedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "submittedByName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "approvedByName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "namaSiswa",
+        "nisn",
+        "jenjang",
+        "kelas",
+        "tahun",
+        "tanggal",
+        "namaLomba",
+        "kategori",
+        "tingkat",
+        "peringkat",
+        "penyelenggara",
+        "pembimbing",
+        "nomorSertifikat",
+        "catatan",
+        "status",
+        "submittedBy",
+        "submittedByName",
+        "approvedBy",
+        "approvedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Identitas kop sekolah dan penandatangan laporan resmi Cahaya Qurani.",
+      "type": "object",
+      "properties": {
+        "namaYayasan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "namaSekolah": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "alamat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "telepon": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "website": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "kota": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "namaKepalaSekolah": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "nipKepalaSekolah": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "namaPenanggungJawab": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "nipPenanggungJawab": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "tahunAjaranAktif": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "namaYayasan",
+        "namaSekolah",
+        "alamat",
+        "telepon",
+        "email",
+        "website",
+        "kota",
+        "namaKepalaSekolah",
+        "nipKepalaSekolah",
+        "namaPenanggungJawab",
+        "nipPenanggungJawab",
+        "tahunAjaranAktif",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Data profil pribadi pengguna aplikasi."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Daftar UID administrator tambahan."
+    },
+    "/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "Data prestasi siswa SDIT dan SMPIT Cahaya Qurani."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "Pengaturan kop sekolah resmi (dokumen kop_sekolah)."
+    }
+  }
+}

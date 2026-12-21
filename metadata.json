@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Prestasi Cahaya Qurani",
+  "description": "Modul Laporan Resmi, Grafik Statistik, dan Spreadsheet Prestasi Siswa SDIT & SMPIT Cahaya Qurani terhubung langsung ke database Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
